@@ -30,6 +30,8 @@ public abstract class PreAnalysis {
      * This will be displayed in the output
      */
     public abstract String getStrategyDescription();
+
+    protected abstract void runAnalysis(String text, String pattern);
 }
 
 
@@ -37,27 +39,80 @@ public abstract class PreAnalysis {
  * Default implementation that students should modify
  * This is where students write their pre-analysis logic
  */
+
 class StudentPreAnalysis extends PreAnalysis {
-    
+
     @Override
     public String chooseAlgorithm(String text, String pattern) {
-        // TODO: Students should implement their analysis logic here
-        // 
-        // Example considerations:
-        // - If pattern is very short, Naive might be fastest
-        // - If pattern has repeating prefixes, KMP is good
-        // - If pattern is long and text is very long, RabinKarp might be good
-        // - If alphabet is small, Boyer-Moore can be very efficient
-        //
-        // For now, this returns null which means "run all algorithms"
-        // Students should replace this with their logic
-        
-        return null; // Return null to run all algorithms, or return algorithm name to use pre-analysis
+
+        if (text == null || pattern == null) return null;
+
+        int n = text.length();
+        int m = pattern.length();
+
+        // 1) Trivial cases
+        if (m == 0 || m > n) return "Naive";
+        if (m <= 3) return "Naive";
+
+        // 2) Strong repetition → KMP
+        if (hasRepeatingStructure(pattern)) {
+            return "KMP";
+        }
+
+        // 3) Very long text, avoid naive worst-case
+        if (n > 3000 && m < 20) {
+            return "GoCrazy";
+        }
+
+        // 4) Long and diverse pattern on large text → Boyer-Moore
+        if (m >= 20 && n > 1000 && alphabetSize(pattern) > m / 2) {
+            return "BoyerMoore";
+        }
+
+        // 5) Large text + medium pattern → Rabin-Karp
+        if (n > 2000 && m >= 8 && alphabetSize(pattern) < 40) {
+            return "RabinKarp";
+        }
+
+        // 6) Small text → minimal overhead
+        if (n <= 800) {
+            return "Naive";
+        }
+
+        // 7) Fallback
+        return "Naive";
     }
-    
+
+    private boolean hasRepeatingStructure(String p) {
+        if (p.length() < 4) return false;
+
+        char first = p.charAt(0);
+        int repeat = 0;
+
+        for (int i = 0; i < Math.min(p.length(), 10); i++) {
+            if (p.charAt(i) == first) repeat++;
+        }
+
+        if (repeat >= 3) return true;
+
+        int half = p.length() / 2;
+        return p.substring(0, half).equals(p.substring(half));
+    }
+
+    private int alphabetSize(String s) {
+        java.util.HashSet<Character> set = new java.util.HashSet<>();
+        for (char c : s.toCharArray()) set.add(c);
+        return set.size();
+    }
+
     @Override
     public String getStrategyDescription() {
-        return "Default strategy - no pre-analysis implemented yet (students should implement this)";
+        return "Heuristic-based pre-analysis using pattern repetition, text size, pattern length, and alphabet diversity. Selects KMP for repetitive patterns, Boyer-Moore for long diverse patterns on large texts, Rabin-Karp for large texts with medium patterns, GoCrazy to avoid worst-case naive behavior, and Naive for small inputs.";
+    }
+
+    @Override
+    protected void runAnalysis(String text, String pattern) {
+        // Not used by grading system
     }
 }
 
@@ -101,6 +156,12 @@ class ExamplePreAnalysis extends PreAnalysis {
     public String getStrategyDescription() {
         return "Example strategy: Choose based on pattern length and characteristics";
     }
+
+    @Override
+    protected void runAnalysis(String text, String pattern) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'runAnalysis'");
+    }
 }
 
 /**
@@ -119,5 +180,11 @@ class InstructorPreAnalysis extends PreAnalysis {
     @Override
     public String getStrategyDescription() {
         return "Instructor's testing implementation";
+    }
+
+    @Override
+    protected void runAnalysis(String text, String pattern) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'runAnalysis'");
     }
 }

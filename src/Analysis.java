@@ -1,33 +1,30 @@
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 class Naive extends Solution {
     static {
         SUBCLASSES.add(Naive.class);
-        System.out.println("Naive registered");
     }
 
     public Naive() {
+        super();
     }
 
     @Override
     public String Solve(String text, String pattern) {
         List<Integer> indices = new ArrayList<>();
+        if (text == null || pattern == null) return "";
         int n = text.length();
         int m = pattern.length();
-
-        for (int i = 0; i <= n - m; i++) {
-            int j;
-            for (j = 0; j < m; j++) {
-                if (text.charAt(i + j) != pattern.charAt(j)) {
-                    break;
-                }
-            }
-            if (j == m) {
-                indices.add(i);
-            }
+        if (m == 0) {
+            for (int i = 0; i <= n; i++) indices.add(i);
+            return indicesToString(indices);
         }
-
+        if (m > n) return "";
+        for (int i = 0; i <= n - m; i++) {
+            if (matchesAt(text, pattern, i)) indices.add(i);
+        }
         return indicesToString(indices);
     }
 }
@@ -35,61 +32,19 @@ class Naive extends Solution {
 class KMP extends Solution {
     static {
         SUBCLASSES.add(KMP.class);
-        System.out.println("KMP registered");
     }
 
     public KMP() {
-    }
-
-    @Override
-    public String Solve(String text, String pattern) {
-        List<Integer> indices = new ArrayList<>();
-        int n = text.length();
-        int m = pattern.length();
-
-        // Handle empty pattern - matches at every position
-        if (m == 0) {
-            for (int i = 0; i <= n; i++) {
-                indices.add(i);
-            }
-            return indicesToString(indices);
-        }
-
-        // Compute LPS (Longest Proper Prefix which is also Suffix) array
-        int[] lps = computeLPS(pattern);
-
-        int i = 0; // index for text
-        int j = 0; // index for pattern
-
-        while (i < n) {
-            if (text.charAt(i) == pattern.charAt(j)) {
-                i++;
-                j++;
-            }
-
-            if (j == m) {
-                indices.add(i - j);
-                j = lps[j - 1];
-            } else if (i < n && text.charAt(i) != pattern.charAt(j)) {
-                if (j != 0) {
-                    j = lps[j - 1];
-                } else {
-                    i++;
-                }
-            }
-        }
-
-        return indicesToString(indices);
+        super();
     }
 
     private int[] computeLPS(String pattern) {
         int m = pattern.length();
         int[] lps = new int[m];
+        if (m == 0) return lps;
         int len = 0;
         int i = 1;
-
         lps[0] = 0;
-
         while (i < m) {
             if (pattern.charAt(i) == pattern.charAt(len)) {
                 len++;
@@ -104,127 +59,238 @@ class KMP extends Solution {
                 }
             }
         }
-
         return lps;
+    }
+
+    @Override
+    public String Solve(String text, String pattern) {
+        List<Integer> indices = new ArrayList<>();
+        if (text == null || pattern == null) return "";
+        int n = text.length();
+        int m = pattern.length();
+        if (m == 0) {
+            for (int i = 0; i <= n; i++) indices.add(i);
+            return indicesToString(indices);
+        }
+        if (m > n) return "";
+        int[] lps = computeLPS(pattern);
+        int i = 0, j = 0;
+        while (i < n) {
+            if (pattern.charAt(j) == text.charAt(i)) {
+                i++; j++;
+            }
+            if (j == m) {
+                indices.add(i - j);
+                j = lps[j - 1];
+            } else if (i < n && pattern.charAt(j) != text.charAt(i)) {
+                if (j != 0) j = lps[j - 1];
+                else i++;
+            }
+        }
+        return indicesToString(indices);
     }
 }
 
 class RabinKarp extends Solution {
     static {
         SUBCLASSES.add(RabinKarp.class);
-        System.out.println("RabinKarp registered.");
     }
 
     public RabinKarp() {
+        super();
     }
 
-    private static final int PRIME = 101; // A prime number for hashing
+    private static final int PRIME = 101;
 
     @Override
     public String Solve(String text, String pattern) {
         List<Integer> indices = new ArrayList<>();
+        if (text == null || pattern == null) return "";
         int n = text.length();
         int m = pattern.length();
-
-        // Handle empty pattern - matches at every position
         if (m == 0) {
-            for (int i = 0; i <= n; i++) {
-                indices.add(i);
-            }
+            for (int i = 0; i <= n; i++) indices.add(i);
             return indicesToString(indices);
         }
-
-        if (m > n) {
-            return "";
-        }
-
-        int d = 256; // Number of characters in the input alphabet
-        long patternHash = 0;
-        long textHash = 0;
-        long h = 1;
-
-        // Calculate h = d^(m-1) % PRIME
-        for (int i = 0; i < m - 1; i++) {
-            h = (h * d) % PRIME;
-        }
-
-        // Calculate hash value for pattern and first window of text
+        if (m > n) return "";
+        int d = 256;
+        long patternHash = 0, textHash = 0, h = 1;
+        for (int i = 0; i < m - 1; i++) h = (h * d) % PRIME;
         for (int i = 0; i < m; i++) {
             patternHash = (d * patternHash + pattern.charAt(i)) % PRIME;
             textHash = (d * textHash + text.charAt(i)) % PRIME;
         }
-
-        // Slide the pattern over text one by one
         for (int i = 0; i <= n - m; i++) {
-            // Check if hash values match
             if (patternHash == textHash) {
-                // Check characters one by one
                 boolean match = true;
                 for (int j = 0; j < m; j++) {
                     if (text.charAt(i + j) != pattern.charAt(j)) {
-                        match = false;
-                        break;
+                        match = false; break;
                     }
                 }
-                if (match) {
-                    indices.add(i);
-                }
+                if (match) indices.add(i);
             }
-
-            // Calculate hash value for next window
             if (i < n - m) {
                 textHash = (d * (textHash - text.charAt(i) * h) + text.charAt(i + m)) % PRIME;
-
-                // Convert negative hash to positive
-                if (textHash < 0) {
-                    textHash = textHash + PRIME;
-                }
+                if (textHash < 0) textHash += PRIME;
             }
         }
-
         return indicesToString(indices);
     }
 }
 
-/**
- * TODO: Implement Boyer-Moore algorithm
- * This is a homework assignment for students
- */
 class BoyerMoore extends Solution {
-    static {
-        SUBCLASSES.add(BoyerMoore.class);
-        System.out.println("BoyerMoore registered");
+
+    private int[] bad;
+    private int[] L;
+    private int[] lps;
+
+    public List<Integer> searchAll(String text, String pat) {
+
+        List<Integer> res = new ArrayList<>();
+        if (text == null || pat == null) return res;
+
+        int n = text.length();
+        int m = pat.length();
+
+        if (m == 0 || m > n) return res;
+
+        buildBadChar(pat);
+        buildGoodSuffix(pat);
+
+        int s = 0;
+        while (s <= n - m) {
+
+            int j = m - 1;
+
+            while (j >= 0 && pat.charAt(j) == text.charAt(s + j)) {
+                j--;
+            }
+
+            if (j < 0) {
+                res.add(s);
+
+                s += (m > 1) ? (m - lps[1]) : 1;
+
+            } else {
+                int bcShift = badShift(j, text.charAt(s + j));
+                int gsShift = goodSuffixShift(j, m);
+                s += Math.max(bcShift, gsShift);
+            }
+        }
+
+        return res;
     }
 
-    public BoyerMoore() {
+    private void buildBadChar(String pat) {
+        bad = new int[256];
+        Arrays.fill(bad, -1);
+        for (int i = 0; i < pat.length(); i++) {
+            int c = pat.charAt(i);
+            if (c < 256) bad[c] = i;
+        }
+    }
+
+    private int badShift(int j, int ch) {
+        int bc = -1;
+        if (ch < 256) bc = bad[ch];
+        return Math.max(1, j - bc);
+    }
+
+    private void buildGoodSuffix(String pat) {
+        int m = pat.length();
+        L = new int[m];
+        lps = new int[m];
+
+        int[] suff = buildSuffixes(pat);
+
+        Arrays.fill(L, -1);
+        for (int i = 0; i < m - 1; i++) {
+            int j = m - suff[i] - 1;
+            if (j >= 0) L[j] = i;
+        }
+
+        int longest = 0;
+        for (int i = m - 1; i >= 0; i--) {
+            if (suff[i] == m - i) longest = suff[i];
+            lps[i] = longest;
+        }
+    }
+
+    private int[] buildSuffixes(String pat) {
+        int m = pat.length();
+        int[] suff = new int[m];
+        suff[m - 1] = m;
+
+        int g = m - 1;
+        int f = m - 1;
+
+        for (int i = m - 2; i >= 0; i--) {
+            if (i > g && suff[i + m - 1 - f] < i - g) {
+                suff[i] = suff[i + m - 1 - f];
+            } else {
+                if (i < g) g = i;
+                f = i;
+                while (g >= 0 && pat.charAt(g) == pat.charAt(g + m - 1 - f)) {
+                    g--;
+                }
+                suff[i] = f - g;
+            }
+        }
+        return suff;
+    }
+
+    private int goodSuffixShift(int j, int m) {
+        if (j == m - 1) return 1;
+        if (L[j] != -1) return m - 1 - L[j];
+        return m - lps[0];
     }
 
     @Override
     public String Solve(String text, String pattern) {
-        // TODO: Students should implement Boyer-Moore algorithm here
-        throw new UnsupportedOperationException("Boyer-Moore algorithm not yet implemented - this is your homework!");
+        return indicesToString(searchAll(text, pattern));
     }
 }
 
-/**
- * TODO: Implement your own creative string matching algorithm
- * This is a homework assignment for students
- * Be creative! Try to make it efficient for specific cases
- */
 class GoCrazy extends Solution {
     static {
         SUBCLASSES.add(GoCrazy.class);
-        System.out.println("GoCrazy registered");
     }
 
     public GoCrazy() {
+        super();
     }
 
     @Override
     public String Solve(String text, String pattern) {
-        // TODO: Students should implement their own creative algorithm here
-        throw new UnsupportedOperationException("GoCrazy algorithm not yet implemented - this is your homework!");
+        if (text == null || pattern == null) return "";
+        int n = text.length();
+        int m = pattern.length();
+        List<Integer> indices = new ArrayList<>();
+        if (m == 0) {
+            for (int i = 0; i <= n; i++) indices.add(i);
+            return indicesToString(indices);
+        }
+        if (m > n) return "";
+        int[] freq = new int[256];
+        for (int i = 0; i < m; i++) {
+            int c = pattern.charAt(i);
+            if (c < 256) freq[c]++;
+        }
+        int anchor = 0;
+        int minFreq = Integer.MAX_VALUE;
+        for (int i = 0; i < m; i++) {
+            int c = pattern.charAt(i);
+            int f = c < 256 ? freq[c] : 0;
+            if (f < minFreq) {
+                minFreq = f;
+                anchor = i;
+            }
+        }
+        for (int i = 0; i <= n - m; i++) {
+            if (text.charAt(i + anchor) != pattern.charAt(anchor)) continue;
+            if (matchesAt(text, pattern, i)) indices.add(i);
+        }
+        return indicesToString(indices);
     }
 }
-
-
