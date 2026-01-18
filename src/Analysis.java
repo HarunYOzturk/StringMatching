@@ -1,7 +1,10 @@
+//Tunahan Çoban 22050111010
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 class Naive extends Solution {
+
     static {
         SUBCLASSES.add(Naive.class);
         System.out.println("Naive registered");
@@ -33,6 +36,7 @@ class Naive extends Solution {
 }
 
 class KMP extends Solution {
+
     static {
         SUBCLASSES.add(KMP.class);
         System.out.println("KMP registered");
@@ -110,6 +114,7 @@ class KMP extends Solution {
 }
 
 class RabinKarp extends Solution {
+
     static {
         SUBCLASSES.add(RabinKarp.class);
         System.out.println("RabinKarp registered.");
@@ -187,31 +192,77 @@ class RabinKarp extends Solution {
 }
 
 /**
- * TODO: Implement Boyer-Moore algorithm
- * This is a homework assignment for students
+ * TODO: Implement Boyer-Moore algorithm This is a homework assignment for
+ * students
  */
 class BoyerMoore extends Solution {
+
     static {
         SUBCLASSES.add(BoyerMoore.class);
         System.out.println("BoyerMoore registered");
     }
+    private int[] badChar = new int[65536];
 
     public BoyerMoore() {
     }
 
     @Override
     public String Solve(String text, String pattern) {
-        // TODO: Students should implement Boyer-Moore algorithm here
-        throw new UnsupportedOperationException("Boyer-Moore algorithm not yet implemented - this is your homework!");
+        int n = text.length();
+        List<Integer> indices = new ArrayList<>();
+        int m = pattern.length();
+
+        Arrays.fill(badChar, -1);
+
+        for (int i = 0; i < m; i++) {
+            badChar[pattern.charAt(i)] = i;
+        }
+
+        int shift = 0;
+
+        while (shift <= (n - m)) {
+            int j = m - 1;
+            while (j >= 0 && pattern.charAt(j) == text.charAt(shift + j)) {
+                j--;
+            }
+
+            if (j < 0) {
+
+                indices.add(shift);
+
+                if (shift + m < n) {
+                    char nextChar = text.charAt(shift + m);
+                    int badCharIndex = badChar[nextChar];
+                    shift += m - badCharIndex;
+                } else {
+                    shift += 1;
+                }
+
+            } else {
+                char mismatchChar = text.charAt(shift + j);
+                int badCharIndex = badChar[mismatchChar];
+                shift += Math.max(1, j - badCharIndex);
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < indices.size(); i++) {
+            sb.append(indices.get(i));
+            if (i < indices.size() - 1) {
+                sb.append(",");
+            }
+        }
+        return sb.toString();
     }
 }
 
 /**
- * TODO: Implement your own creative string matching algorithm
- * This is a homework assignment for students
- * Be creative! Try to make it efficient for specific cases
+ * TODO: Implement your own creative string matching algorithm This is a
+ * homework assignment for students Be creative! Try to make it efficient for
+ * specific cases
  */
 class GoCrazy extends Solution {
+
     static {
         SUBCLASSES.add(GoCrazy.class);
         System.out.println("GoCrazy registered");
@@ -222,9 +273,79 @@ class GoCrazy extends Solution {
 
     @Override
     public String Solve(String text, String pattern) {
-        // TODO: Students should implement their own creative algorithm here
-        throw new UnsupportedOperationException("GoCrazy algorithm not yet implemented - this is your homework!");
+        int n = text.length();
+        int m = pattern.length();
+        List<Integer> indices = new ArrayList<>();
+
+        if (m > n) {
+            return "";
+        }
+
+        if (m <= 2) {
+            for (int i = 0; i <= n - m; i++) {
+                boolean match = true;
+                for (int j = 0; j < m; j++) {
+                    if (text.charAt(i + j) != pattern.charAt(j)) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) {
+                    indices.add(i);
+                }
+            }
+            return indicesToString(indices);
+        } else {
+            int[] shifts = new int[256];
+            Arrays.fill(shifts, m + 1); 
+
+            for (int i = 0; i < m; i++) {
+                char c = pattern.charAt(i);
+                if (c < 256) {
+                    shifts[c] = m - i;
+                }
+            }
+
+            int s = 0;
+            while (s <= n - m) {
+                // RAITA FILTRELEME
+                // Önce en uç noktalara (Son, İlk, Orta) bakarak %90 elemeyi yap
+                char lastCharPattern = pattern.charAt(m - 1);
+                char firstCharPattern = pattern.charAt(0);
+                char midCharPattern = pattern.charAt(m / 2);
+
+                char lastCharText = text.charAt(s + m - 1);
+                char firstCharText = text.charAt(s);
+                char midCharText = text.charAt(s + m / 2);
+
+                if (lastCharPattern == lastCharText && firstCharPattern == firstCharText && midCharPattern == midCharText) {
+
+                    int i = 1;
+                    while (i < m - 1 && pattern.charAt(i) == text.charAt(s + i)) {
+                        i++;
+                    }
+                    if (i == m - 1) {
+                        indices.add(s);
+                    }
+                }
+
+                if (s + m < n) {
+                    char nextChar = text.charAt(s + m);
+                    int jump = (nextChar < 256) ? shifts[nextChar] : (m + 1);
+                    s += jump;
+                } else {
+                    break;
+                }
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int k = 0; k < indices.size(); k++) {
+            sb.append(indices.get(k));
+            if (k < indices.size() - 1) {
+                sb.append(",");
+            }
+        }
+        return sb.toString();
     }
 }
-
-
